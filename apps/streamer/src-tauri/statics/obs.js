@@ -51,12 +51,10 @@
     cancelUnload(side);
 
     if (show) {
-      var newSrc = '/harvestsona/' + encodeURIComponent(username) + '?t=' + Date.now();
-      if (img.src !== newSrc) {
-        img.src = newSrc;
-      }
+      img.src = '/harvestsona/' + encodeURIComponent(username) + '?t=' + Date.now();
       revealWhenLoaded(badge, img);
     } else {
+      cancelReveal(img);
       badge.classList.remove('show');
       scheduleUnload(side, badge, img);
     }
@@ -68,17 +66,21 @@
       void badge.offsetWidth;
       badge.classList.add('show');
     }
-    if (img.complete && img.naturalWidth > 0) {
+    img.onload = function () {
+      if (!img.complete || img.naturalWidth === 0) return;
+      cancelReveal(img);
       doReveal();
-    } else {
-      var onDone = function () {
-        img.removeEventListener('load', onDone);
-        img.removeEventListener('error', onDone);
-        doReveal();
-      };
-      img.addEventListener('load', onDone);
-      img.addEventListener('error', onDone);
-    }
+    };
+    img.onerror = function () {
+      if (!img.complete || img.naturalWidth > 0) return;
+      cancelReveal(img);
+      badge.classList.remove('show');
+    };
+  }
+
+  function cancelReveal(img) {
+    img.onload = null;
+    img.onerror = null;
   }
 
   function scheduleUnload(side, badge, img) {
@@ -88,7 +90,7 @@
       done = true;
       badge.removeEventListener('transitionend', onEnd);
       clearTimeout(timer);
-      img.src = '';
+      img.removeAttribute('src');
       pendingUnload[side] = null;
     }
     function onEnd(e) {
