@@ -226,6 +226,14 @@ bun run test    # Execute unit and integration tests
 
 ### Deploying Enduser App (Cloudflare Workers)
 
+Deployment runs automatically in `.github/workflows/enduser-deploy.yml`:
+
+- Pushes to `main` deploy staging (`enduser-stg`).
+- Production (`enduser`) is deployed manually by running the workflow from `main` with `environment: production`.
+- Manual runs from `main` can also redeploy staging.
+
+Production deploys require the top-level D1 binding in `wrangler.jsonc` to have its `database_id` set (see step 2).
+
 1. Build the workspace from the repository root:
 ```bash
 bun run build

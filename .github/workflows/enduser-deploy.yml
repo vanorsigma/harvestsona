@@ -14,14 +14,22 @@ on:
           - production
         default: staging
 
+permissions:
+  contents: read
+
 concurrency:
-  group: enduser-deploy-${{ github.ref }}
-  cancel-in-progress: true
+  group: enduser-deploy-${{ inputs.environment || 'staging' }}
+  cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build WebApp
+  deploy:
+    name: Deploy
+    if: github.ref == 'refs/heads/main'
+    environment: ${{ inputs.environment || 'staging' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TARGET: ${{ inputs.environment || 'staging' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -33,6 +41,20 @@ jobs:
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
+
+      - name: Verify production configuration
+        working-directory: apps/enduser
+        run: |
+          if [ "$TARGET" = production ]; then
+            bun -e '
+              import { unstable_readConfig } from "wrangler";
+              const { d1_databases = [] } = unstable_readConfig({ config: "wrangler.jsonc" });
+              if (d1_databases.length === 0 || d1_databases.some((db) => !db.database_id)) {
+                console.error("Production D1 bindings must set database_id in wrangler.jsonc.");
+                process.exit(1);
+              }
+            '
+          fi
 
       - name: Type check
         run: bun run check
@@ -43,85 +65,26 @@ jobs:
       - name: Build workspace
         run: bun run build
 
-      - name: Upload built worker
-        uses: actions/upload-artifact@v7
-        with:
-          name: enduser-worker
-          path: apps/enduser/.svelte-kit/cloudflare
-          if-no-files-found: error
-
-  deploy-staging:
-    name: Deploy to Staging
-    needs: build
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'staging')
-    environment: staging
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Install Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.3.14
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Download built worker
-        uses: actions/download-artifact@v7
-        with:
-          name: enduser-worker
-          path: apps/enduser/.svelte-kit
-
-      - name: Apply D1 migrations (staging)
+      - name: Apply D1 migrations
         working-directory: apps/enduser
-        run: bunx wrangler d1 migrations apply harvestsona-db-stg --remote --env staging
+        run: |
+          if [ "$TARGET" = production ]; then
+            bunx wrangler d1 migrations apply harvestsona-db --remote
+          else
+            bunx wrangler d1 migrations apply harvestsona-db-stg --remote --env staging
+          fi
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      - name: Deploy to Cloudflare Workers (staging)
+      - name: Deploy to Cloudflare Workers
         working-directory: apps/enduser
-        run: bunx wrangler deploy --env staging
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-  deploy-production:
-    name: Deploy to Production
-    needs: build
-    if: github.event_name == 'workflow_dispatch' && github.event.inputs.environment == 'production'
-    environment: production
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Install Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.3.14
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Download built worker
-        uses: actions/download-artifact@v7
-        with:
-          name: enduser-worker
-          path: apps/enduser/.svelte-kit
-
-      - name: Apply D1 migrations (production)
-        working-directory: apps/enduser
-        run: bunx wrangler d1 migrations apply harvestsona-db --remote
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-      - name: Deploy to Cloudflare Workers (production)
-        working-directory: apps/enduser
-        run: bunx wrangler deploy
+        run: |
+          if [ "$TARGET" = production ]; then
+            bunx wrangler deploy
+          else
+            bunx wrangler deploy --env staging
+          fi
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
