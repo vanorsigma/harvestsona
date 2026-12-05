@@ -2,9 +2,8 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { env } from '$env/dynamic/private';
 import { getRequestEvent } from '$app/server';
-import { getDb, user, harvestsonas } from '@harvestsona/database';
+import { and, eq, getDb, harvestsonas, ne, user } from '@harvestsona/database';
 import { oneTimeToken } from 'better-auth/plugins';
-import { eq, ne, and } from 'drizzle-orm';
 import { betterAuth } from 'better-auth';
 import { twitchNoEmail } from '$lib/server/twitchNoEmail';
 

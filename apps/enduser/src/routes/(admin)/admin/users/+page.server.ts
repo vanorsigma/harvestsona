@@ -17,7 +17,9 @@ export const load: PageServerLoad = async ({ locals }) => {
   if (!(await adminRepo.isAdmin(user.user))) throw error(403, 'No authorization to view user list');
 
   const adminList = await adminRepo.getAdmins();
-  const admins = Object.fromEntries(new Map(adminList?.map((a) => [a.user.uid, a.scopes])));
+  const admins = Object.fromEntries(
+    adminList?.map((a) => [a.user.uid, [...new Set(a.scopes)]]) ?? []
+  );
   const userList = await usersRepo.getAllUsers();
 
   return {
@@ -26,6 +28,11 @@ export const load: PageServerLoad = async ({ locals }) => {
     admins
   };
 };
+
+function parseScopes(data: FormData): Scope[] {
+  const submitted = new Set(data.getAll('scopes').map(String));
+  return SCOPES.filter((scope) => submitted.has(scope));
+}
 
 export const actions: Actions = {
   ban: async ({ request, locals, platform }) => {
@@ -92,10 +99,7 @@ export const actions: Actions = {
   appointAdmin: async ({ request, locals, platform }) => {
     const data = await request.formData();
     const uid = data.get('uid')?.toString();
-    const requestedScopes = data
-      .getAll('scopes')
-      .map(String)
-      .filter((s) => (SCOPES as readonly string[]).includes(s)) as Scope[];
+    const requestedScopes = parseScopes(data);
 
     if (!uid) return fail(400, { error: 'UID invalid', values: { uid } });
     if (!locals.user || !locals.scopes.includes('admin:appoint')) return fail(403);
@@ -141,10 +145,7 @@ export const actions: Actions = {
   updateScopes: async ({ request, locals, platform }) => {
     const data = await request.formData();
     const uid = data.get('uid')?.toString();
-    const requestedScopes = data
-      .getAll('scopes')
-      .map(String)
-      .filter((s) => (SCOPES as readonly string[]).includes(s)) as Scope[];
+    const requestedScopes = parseScopes(data);
 
     if (!uid) return fail(400, { error: 'UID invalid', values: { uid } });
     if (!locals.user || !locals.scopes.includes('admin:appoint')) return fail(403);

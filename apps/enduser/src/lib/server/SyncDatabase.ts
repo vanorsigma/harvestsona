@@ -1,6 +1,5 @@
-import { type getDb, sync } from '@harvestsona/database';
+import { type getDb, gt, max, sync } from '@harvestsona/database';
 import type { IServerDatabase, LogEntry, OpKind } from 'syncflare';
-import { gt, max } from 'drizzle-orm';
 
 export class SyncDatabase implements IServerDatabase {
   constructor(private db: ReturnType<typeof getDb>) {}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import type { HarvestsonaImageURL } from '@harvestsona/shared';
 
   let {
@@ -13,7 +14,7 @@
 </script>
 
 <aside class="jump-card">
-  <a class="jump-link" href={'/profile'} aria-label={`Jump to ${username}'s profile'`}>
+  <a class="jump-link" href={resolve('/profile')} aria-label={`Jump to ${username}'s profile'`}>
     <div class="jump-header">
       <div class="avatar-wrap">
         <img class="avatar" src={avatarUrl} alt={`${username} Twitch avatar`} />

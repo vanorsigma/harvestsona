@@ -1,11 +1,12 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
+  import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { SvelteSet } from 'svelte/reactivity';
   import PageContainer from '$lib/components/PageContainer.svelte';
   import GalleryCard from '$lib/components/GalleryCard.svelte';
 
-  let selectedUids = $state(new SvelteSet<string>());
+  const selectedUids = new SvelteSet<string>();
   let pending = $derived(page.data.pending ?? []);
 
   function toggleUid(uid: string) {
@@ -33,7 +34,9 @@
 
 <PageContainer>
   <h1>Pending Approvals</h1>
-  <p class="override-link"><a href="/admin/override">Override a user's harvestsona</a></p>
+  <p class="override-link">
+    <a href={resolve('/admin/override')}>Override a user's harvestsona</a>
+  </p>
 
   {#if pending.length === 0}
     <p>No pending approvals.</p>
@@ -45,7 +48,7 @@
       <span class="bulk-spacer"></span>
 
       <form method="POST" action="?/approve" use:enhance>
-        {#each [...selectedUids] as uid}
+        {#each [...selectedUids] as uid (uid)}
           <input type="hidden" name="uid" value={uid} />
         {/each}
         <button type="submit" class="btn-green btn-sm" disabled={selectedUids.size === 0}>
@@ -54,7 +57,7 @@
       </form>
 
       <form method="POST" action="?/deny" use:enhance>
-        {#each [...selectedUids] as uid}
+        {#each [...selectedUids] as uid (uid)}
           <input type="hidden" name="uid" value={uid} />
         {/each}
         <button type="submit" class="btn-red btn-sm" disabled={selectedUids.size === 0}>
@@ -64,7 +67,7 @@
     </div>
 
     <div class="gallery-grid">
-      {#each pending as approval}
+      {#each pending as approval (approval.user.uid)}
         <div class="card-wrap">
           <label class="checkbox-overlay">
             <input

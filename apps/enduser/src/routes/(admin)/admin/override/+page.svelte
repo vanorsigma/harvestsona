@@ -70,7 +70,7 @@
         <span>Target user</span>
         <select name="username" bind:value={selectedUsername} disabled={uploading}>
           <option value="">Select a user...</option>
-          {#each userList as u}
+          {#each userList as u (u.user.uid)}
             <option value={u.user.username}>{u.user.username}</option>
           {/each}
         </select>

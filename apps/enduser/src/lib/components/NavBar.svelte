@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import { resolve } from '$app/paths';
   import { enhance } from '$app/forms';
 
   let menuOpen = $state(false);
@@ -26,12 +27,12 @@
       </button>
 
       <div class="nav-links">
-        <a href="/gallery" class="nav-link" onclick={closeMenu}>Gallery</a>
-        <a href="/profile" class="nav-link" onclick={closeMenu}>Profile</a>
+        <a href={resolve('/gallery')} class="nav-link" onclick={closeMenu}>Gallery</a>
+        <a href={resolve('/profile')} class="nav-link" onclick={closeMenu}>Profile</a>
 
         {#if isAdmin}
-          <a href="/admin/pending" class="nav-link" onclick={closeMenu}>Pending</a>
-          <a href="/admin/users" class="nav-link" onclick={closeMenu}>Users</a>
+          <a href={resolve('/admin/pending')} class="nav-link" onclick={closeMenu}>Pending</a>
+          <a href={resolve('/admin/users')} class="nav-link" onclick={closeMenu}>Users</a>
         {/if}
 
         <div class="nav-auth">

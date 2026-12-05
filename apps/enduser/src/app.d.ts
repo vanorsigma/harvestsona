@@ -1,7 +1,7 @@
 import type { User, Session } from 'better-auth';
 import { createAuth } from '$lib/server/auth';
 import type { Scope } from '@harvestsona/shared';
-import type { Harvestsonas } from '@harvestsona/database';
+import type { Harvestsonas, SQL } from '@harvestsona/database';
 import type {
   AdminRepository,
   HarvestsonaModerationRepository,
@@ -25,7 +25,7 @@ declare global {
         harvestsona?: HarvestsonaRepository;
         moderation?: HarvestsonaModerationRepository;
         admins?: AdminRepository;
-        users?: UserManagementRepository<any>;
+        users?: UserManagementRepository<SQL<unknown>>;
       };
       sync?: {
         db?: SyncDatabase;

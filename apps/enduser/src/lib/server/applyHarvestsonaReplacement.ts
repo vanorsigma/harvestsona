@@ -1,4 +1,3 @@
-import { dev } from '$app/environment';
 import { MAX_HARVESTSONA_SIZE } from '@harvestsona/shared';
 import { hashStream } from 'syncflare';
 import { fileTypeFromBuffer } from 'file-type';
@@ -27,22 +26,30 @@ export async function applyHarvestsonaReplacement(
   const provider = makeCanonicalStorageProvider(platform);
 
   const existing = await locals.repositories?.harvestsonas?.getHarvestsona(target);
-  const previousFilename = existing?.currentFilename ?? null;
+  const previousFilename = existing?.harvestsonaImage ?? null;
+  const pendingFilename = existing?.pendingHarvestsonaImage ?? null;
 
   const filename = crypto.randomUUID().toString();
   if (!(await provider.upload(filename, file))) throw new Error('upload_failed');
 
   const hash = await hashStream(file.stream());
 
-  await locals.repositories?.harvestsona?.createHarvestsona(
+  const created = await locals.repositories?.harvestsona?.createHarvestsona(
     { uid: target.uid, username: target.username },
     filename,
     hash,
     new Date()
   );
+  if (!created) {
+    await provider.delete(filename);
+    throw new Error('db_write_failed');
+  }
 
   if (previousFilename) {
     await provider.delete(previousFilename);
+  }
+  if (pendingFilename) {
+    await provider.delete(pendingFilename);
   }
 
   const syncdb = locals.sync?.db;

@@ -1,4 +1,4 @@
-import { D1Database } from "@cloudflare/workers-types";
+import type { D1Database } from "@cloudflare/workers-types";
 import type {
   AdminRepository,
   UserManagementRepository,
@@ -9,7 +9,8 @@ import type {
   PendingApproval,
   UserInfo,
 } from "@harvestsona/shared";
-import { asc, eq, SQL, and, isNotNull } from "drizzle-orm";
+import { and, asc, eq, isNotNull } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { getDb } from "../schema";
 import { harvestsonas, banned, user } from "../schema/schema";
 

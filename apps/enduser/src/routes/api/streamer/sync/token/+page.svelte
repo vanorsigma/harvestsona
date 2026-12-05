@@ -4,10 +4,14 @@
 
   let copied = $state(false);
 
-  function copyToken() {
-    navigator.clipboard.writeText(page.data.token);
-    copied = true;
-    setTimeout(() => (copied = false), 2000);
+  async function copyToken() {
+    try {
+      await navigator.clipboard.writeText(page.data.token);
+      copied = true;
+      setTimeout(() => (copied = false), 2000);
+    } catch (e) {
+      console.error('Failed to copy token', e);
+    }
   }
 </script>
 

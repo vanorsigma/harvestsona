@@ -48,7 +48,7 @@
       }
 
       unlisten = await listen<string>('sync-ws', async (event) => {
-        info('Received a websocket sync request: ', event.payload);
+        info(`Received a websocket sync request: ${event.payload}`);
         await result.client.handleWebSocketMessage(event.payload);
       });
 

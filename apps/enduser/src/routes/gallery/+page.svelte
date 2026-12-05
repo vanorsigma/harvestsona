@@ -34,7 +34,13 @@
       harvestsonas: Harvestsona[];
       continuation: number | null;
     };
-    loadedHarvestsonas = [...loadedHarvestsonas, ...nextHarvestsonas.harvestsonas];
+    loadedHarvestsonas = [
+      ...new Map(
+        [...loadedHarvestsonas, ...nextHarvestsonas.harvestsonas].map(
+          (harvestsona) => [harvestsona.user.uid, harvestsona] as const
+        )
+      ).values()
+    ];
     nextOffset = nextHarvestsonas.continuation;
     hasMore = nextHarvestsonas.continuation !== null;
   }
@@ -75,7 +81,7 @@
   </form>
 
   <div class="gallery-grid">
-    {#each loadedHarvestsonas as harvestsona}
+    {#each loadedHarvestsonas as harvestsona (harvestsona.user.uid)}
       {#if harvestsona.harvestsonaImage}
         <GalleryCard
           username={harvestsona.user.username}

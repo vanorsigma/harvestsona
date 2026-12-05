@@ -81,7 +81,7 @@
       <details class="scope-details">
         <summary class="btn-green btn-sm">Make Admin</summary>
         <div class="scope-checkboxes">
-          {#each SCOPES as scope}
+          {#each SCOPES as scope (scope)}
             {@const grantable = canProvision(scope)}
             <label class={!grantable ? 'scope-locked' : ''}>
               <input type="checkbox" name="scopes" value={scope} disabled={!grantable} />
@@ -101,7 +101,7 @@
         <details class="scope-details">
           <summary class="btn-green btn-sm">Edit Scopes</summary>
           <div class="scope-checkboxes">
-            {#each SCOPES as scope}
+            {#each SCOPES as scope (scope)}
               {@const grantable = canProvision(scope)}
               {@const targetHas = admins[entry.user.uid].includes(scope)}
               <label class={!grantable ? 'scope-locked' : ''}>

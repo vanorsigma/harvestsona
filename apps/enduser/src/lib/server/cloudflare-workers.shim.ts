@@ -8,7 +8,7 @@ export class DurableObject {
     this.env = env;
   }
 
-  async fetch(_request: Request): Promise<Response> {
+  async fetch(): Promise<Response> {
     return new Response('DurableObject not available in dev', { status: 501 });
   }
 }

@@ -15,7 +15,7 @@ const enableLocalStorageProvider = false;
 export function makeCanonicalStorageProvider(platform: Readonly<App.Platform>): StorageProvider {
   return dev && enableLocalStorageProvider
     ? new LocalStorageProvider()
-    : new R2StorageProvider(platform.env.UPLOAD_BUCKET as any as R2Bucket);
+    : new R2StorageProvider(platform.env.UPLOAD_BUCKET as unknown as R2Bucket);
 }
 
 export async function handleUpload(

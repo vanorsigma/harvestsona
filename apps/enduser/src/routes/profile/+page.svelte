@@ -32,7 +32,7 @@
     {#if harvestsonaURL}
       <HarvestsonaPreview
         {harvestsonaURL}
-        title={'Current Harvestsona'}
+        title="Current Harvestsona"
         alttext={`${username} harvestsona`}
       ></HarvestsonaPreview>
 

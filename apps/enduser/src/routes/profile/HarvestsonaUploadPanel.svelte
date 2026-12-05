@@ -58,7 +58,7 @@
   {#if pendingURL && !isEditingPending}
     <HarvestsonaPreview
       harvestsonaURL={pendingURL}
-      title={'Harvestsona Pending Approval'}
+      title="Harvestsona Pending Approval"
       alttext={`${username} pending harvestsona`}
     ></HarvestsonaPreview>
     <button class="btn-red btn-edit" onclick={editPendingBtnClick}>🖊 Edit Pending</button>

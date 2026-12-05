@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import { resolve } from '$app/paths';
   import PageContainer from '$lib/components/PageContainer.svelte';
   import UserRowActions from '$lib/components/UserRowActions.svelte';
   import { type Scope } from '@harvestsona/shared';
@@ -22,7 +23,9 @@
 <PageContainer>
   <h1>Users</h1>
   {#if scopes.includes('harvestsona:approve')}
-    <p class="override-link"><a href="/admin/override">Override a user's harvestsona</a></p>
+    <p class="override-link">
+      <a href={resolve('/admin/override')}>Override a user's harvestsona</a>
+    </p>
   {/if}
 
   {#if userList.length === 0}
@@ -41,7 +44,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each userList as entry}
+          {#each userList as entry (entry.user.uid)}
             <tr>
               <td>
                 <div class="user-cell">
@@ -66,7 +69,7 @@
               </td>
               <td>
                 {#if isAdmin(entry.user.uid)}
-                  {#each admins[entry.user.uid] as scope}
+                  {#each admins[entry.user.uid] as scope (scope)}
                     <span class="scope-chip">{scope}</span>
                   {/each}
                 {:else}
