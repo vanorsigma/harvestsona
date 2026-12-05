@@ -28,6 +28,10 @@ fn enduser_origin(app: &AppHandle) -> String {
         .unwrap()
         .enduser_origin
         .clone();
+    debug!(
+        "enduser_origin: resolved to {}",
+        origin.origin().ascii_serialization()
+    );
     origin.as_str().trim_end_matches('/').to_string()
 }
 
@@ -41,7 +45,7 @@ pub async fn streamer_get(
     channel: Channel<Response>,
     path: String,
 ) -> Result<(), Value> {
-    debug!("Get called for the path {path}");
+    debug!("streamer_get: called for path={path}");
     let client = app.state::<AppClient>().client.clone();
     let url = Url::parse(&enduser_origin(&app))
         .unwrap()
@@ -49,8 +53,14 @@ pub async fn streamer_get(
         .unwrap()
         .join(path.as_str())
         .unwrap();
+    debug!("streamer_get: requesting {}", url.path());
     let resp = client.get(url).send().await.map_err(jsonerr)?;
     let mut status = resp.status().as_u16();
+    debug!(
+        "streamer_get: response from {}: {status}",
+        resp.url().path()
+    );
+    let mut chunks = 0u32;
     if status == 200 {
         let mut stream = resp.bytes_stream();
         while let Some(result) = stream.next().await {
@@ -61,6 +71,7 @@ pub async fn streamer_get(
                     if channel.send(Response::new(tagged)).is_err() {
                         break;
                     }
+                    chunks += 1;
                 }
                 Err(e) => {
                     error!("Error reading chunk for {path}: {e}");
@@ -72,12 +83,13 @@ pub async fn streamer_get(
     }
     let status_bytes = status.to_le_bytes();
     let _ = channel.send(Response::new([1u8, status_bytes[0], status_bytes[1]].to_vec()));
+    debug!("streamer_get: finished path={path} status={status} chunks={chunks}");
     Ok(())
 }
 
 #[tauri::command]
 pub async fn streamer_get_changes(app: AppHandle, after: i64) -> Result<Value, Value> {
-    debug!("Get changes called, with after parameter: {after}");
+    debug!("streamer_get_changes: called with after parameter: {after}");
     let client = app.state::<AppClient>().client.clone();
     let mut url = Url::parse(&enduser_origin(&app))
         .unwrap()
@@ -85,14 +97,27 @@ pub async fn streamer_get_changes(app: AppHandle, after: i64) -> Result<Value, V
         .unwrap();
     url.query_pairs_mut()
         .append_pair("after", &after.to_string());
+    debug!("streamer_get_changes: requesting {}", url.path());
     let resp = client.get(url).send().await.map_err(jsonerr)?;
+    debug!(
+        "streamer_get_changes: response from {}: {}",
+        resp.url().path(),
+        resp.status()
+    );
     let value: Value = resp
         .error_for_status()
         .map_err(jsonerr)?
         .json()
         .await
         .map_err(jsonerr)?;
-    debug!("Get Changes Response: {value}");
+    debug!(
+        "streamer_get_changes: response {}",
+        match &value {
+            Value::Object(map) => format!("object with {} keys", map.len()),
+            Value::Array(items) => format!("array with {} items", items.len()),
+            _ => "scalar value".to_string(),
+        }
+    );
     Ok(value)
 }
 
@@ -174,6 +199,7 @@ async fn do_initial_sync(
         "Initial sync done. {} progress lines forwarded to frontend.",
         line_count
     );
+    debug!("do_initial_sync: returning Ok");
     Ok(())
 }
 
@@ -187,7 +213,9 @@ pub async fn streamer_initial_sync_post(
         "streamer_initial_sync_post invoked with {} entries",
         entries.len()
     );
-    do_initial_sync(&app, channel, &entries)
+    let result = do_initial_sync(&app, channel, &entries)
         .await
-        .inspect_err(|e| error!("POST initial sync returned {e}"))
+        .inspect_err(|e| error!("POST initial sync returned {e}"));
+    debug!("streamer_initial_sync_post: returning ok={}", result.is_ok());
+    result
 }

@@ -9,22 +9,27 @@ use crate::AppClient;
 
 #[tauri::command]
 pub async fn is_auth_complete(app: AppHandle) -> Result<bool, ()> {
-    Ok(app
+    let complete = app
         .state::<AppClient>()
         .auth_completed
-        .load(std::sync::atomic::Ordering::Relaxed))
+        .load(std::sync::atomic::Ordering::Relaxed);
+    debug!("is_auth_complete: returning {complete}");
+    Ok(complete)
 }
 
 #[tauri::command]
 pub async fn is_auth_in_progress(app: AppHandle) -> Result<bool, ()> {
-    Ok(app
+    let in_progress = app
         .state::<AppClient>()
         .auth_in_progress
-        .load(std::sync::atomic::Ordering::Relaxed))
+        .load(std::sync::atomic::Ordering::Relaxed);
+    debug!("is_auth_in_progress: returning {in_progress}");
+    Ok(in_progress)
 }
 
 #[tauri::command]
 pub async fn begin_auth(app: AppHandle) -> Result<(), String> {
+    debug!("begin_auth: invoked");
     let state = app.state::<crate::AppClient>();
     if state
         .auth_in_progress
@@ -36,11 +41,13 @@ pub async fn begin_auth(app: AppHandle) -> Result<(), String> {
 
     let mapping = state.mapping.clone();
     crate::run_auth(app, mapping).await;
+    debug!("begin_auth: returning");
     Ok(())
 }
 
 #[tauri::command]
 pub async fn clear_cookies(app: AppHandle) -> Result<(), String> {
+    debug!("clear_cookies: invoked");
     let state = app.state::<AppClient>();
     state
         .cookie_vault
@@ -51,6 +58,7 @@ pub async fn clear_cookies(app: AppHandle) -> Result<(), String> {
         .app_config_dir()
         .map_err(|e| e.to_string())?
         .join("cookies.json");
+    debug!("clear_cookies: persisting to {cookie_file_path:?}");
     state
         .cookie_vault
         .save_into(&cookie_file_path.to_string_lossy())
@@ -64,12 +72,14 @@ pub async fn clear_cookies(app: AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 pub async fn set_enduser_origin(app: AppHandle, origin: String) -> Result<(), String> {
+    debug!("set_enduser_origin: invoked");
     let store = app.store("config.json").map_err(|e| e.to_string())?;
     store.set(
         "enduser_origin",
         serde_json::Value::String(origin.clone()),
     );
     store.save().map_err(|e| e.to_string())?;
+    debug!("set_enduser_origin: config store saved");
 
     let parsed: Url = origin.parse().map_err(|_| "Invalid enduser origin URL".to_string())?;
     {
@@ -82,18 +92,27 @@ pub async fn set_enduser_origin(app: AppHandle, origin: String) -> Result<(), St
         let url = state.config.read().unwrap().enduser_origin.clone();
         url
     };
-    info!("Enduser origin updated to {}", updated_url);
+    info!(
+        "Enduser origin updated to {}",
+        updated_url.origin().ascii_serialization()
+    );
     Ok(())
 }
 
 #[tauri::command]
 pub async fn spawn_auth_window(app: AppHandle) -> Result<(), String> {
+    debug!("spawn_auth_window: invoked");
     let state = app.state::<AppClient>();
     let enduser_origin = state.config.read().unwrap().enduser_origin.clone();
     let cookie_vault = state.cookie_vault.clone();
     let url = enduser_origin
         .join("/login/streamer")
         .map_err(|_| "Can't create the login path")?;
+    info!(
+        "spawn_auth_window: opening auth window at {}{}",
+        url.origin().ascii_serialization(),
+        url.path()
+    );
     let (auth_tx, mut auth_rx) = watch::channel(false);
     let normal_close = Arc::new(AtomicBool::new(false));
 
@@ -110,8 +129,14 @@ pub async fn spawn_auth_window(app: AppHandle) -> Result<(), String> {
         let is_twitch = nav_url
             .host_str()
             .is_some_and(|h| h.ends_with("twitch.tv"));
+        debug!(
+            "spawn_auth_window: navigating to origin={} path={}",
+            nav_url.origin().ascii_serialization(),
+            nav_url.path()
+        );
 
         if is_enduser && nav_url.path() == "/profile" {
+            debug!("spawn_auth_window: login flow reached /profile");
             let _ = auth_tx.send(true);
         }
 
@@ -119,6 +144,7 @@ pub async fn spawn_auth_window(app: AppHandle) -> Result<(), String> {
     })
     .build()
     .unwrap();
+    debug!("spawn_auth_window: auth window built");
 
     let app_clone = app.clone();
     let normal_close_cloned = normal_close.clone();
@@ -166,5 +192,6 @@ pub async fn spawn_auth_window(app: AppHandle) -> Result<(), String> {
     }
     info!("Cookies saved immediately to disk");
 
+    debug!("spawn_auth_window: returning Ok");
     Ok(())
 }

@@ -1,12 +1,13 @@
 use tauri::{menu::MenuEvent, AppHandle, Emitter, Manager as _};
 use tauri_plugin_dialog::{DialogExt as _, MessageDialogButtons, MessageDialogKind};
-use tauri_plugin_log::log::{error, info};
+use tauri_plugin_log::log::{debug, error, info};
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_store::StoreExt;
 
 use crate::commands::windows;
 
 pub fn tray_menu_handler(app: &AppHandle, event: MenuEvent) {
+    debug!("menu event {}", event.id.as_ref());
     match event.id.as_ref() {
         "logout" => {
             info!("Logout button was clicked, clearing all cookies and re-authenticating...");
@@ -114,11 +115,14 @@ pub fn tray_menu_handler(app: &AppHandle, event: MenuEvent) {
 
                         if let Ok(store) = app_handle.store("config.json") {
                             let keys = store.keys();
+                            debug!("deleting {} config keys", keys.len());
                             for key in keys {
                                 let _ = store.delete(key);
                             }
                             if let Err(e) = store.save() {
                                 error!("Failed to save cleared config store: {}", e);
+                            } else {
+                                info!("Cleared and saved config store");
                             }
                         }
 
@@ -148,4 +152,5 @@ pub fn tray_menu_handler(app: &AppHandle, event: MenuEvent) {
         }
         _ => {}
     }
+    debug!("finished handling {}", event.id.as_ref());
 }

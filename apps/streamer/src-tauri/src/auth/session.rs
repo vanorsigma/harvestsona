@@ -28,15 +28,21 @@ pub async fn validate_session(
     state: State<'_, AppClient>,
 ) -> anyhow::Result<ValidationResult> {
     let url = enduser_origin.join("/api/streamer/initial")?;
+    debug!("session: validating session against {}", url.path());
     let result = state.client.get(url).send().await?;
     let status = result.status();
-    debug!("When validating the session, we got: {}", status);
+    debug!(
+        "session: validation response from {}: {status}",
+        result.url().path()
+    );
 
     if status == StatusCode::UNAUTHORIZED || status == StatusCode::FORBIDDEN {
+        debug!("session: session is unauthorized");
         return Ok(ValidationResult::Unauthorized);
     }
 
     if status == StatusCode::OK || status == StatusCode::NO_CONTENT {
+        debug!("session: session is valid");
         return Ok(ValidationResult::Ok);
     }
 

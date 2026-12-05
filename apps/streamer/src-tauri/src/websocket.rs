@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter as _, Manager as _, Url};
-use tauri_plugin_log::log::{error, info, warn};
+use tauri_plugin_log::log::{debug, error, info, warn};
 use tokio_tungstenite::tungstenite::{protocol::Message, Bytes};
 
 use crate::AppClient;
@@ -38,6 +38,10 @@ async fn refresh_mapping(
     handle: &AppHandle,
     mapping: &Arc<RwLock<HashMap<String, String>>>,
 ) {
+    debug!(
+        "refresh_mapping: refreshing mapping from {}",
+        enduser_origin.origin().ascii_serialization()
+    );
     let url = match enduser_origin.join("/api/streamer/sync/mappings") {
         Ok(u) => u,
         Err(e) => {
@@ -45,6 +49,7 @@ async fn refresh_mapping(
             return;
         }
     };
+    debug!("refresh_mapping: requesting {}", url.path());
 
     let harvestsonas_dir = match handle.path().app_data_dir() {
         Ok(dir) => dir.join("harvestsonas"),
@@ -53,9 +58,17 @@ async fn refresh_mapping(
             return;
         }
     };
+    debug!("refresh_mapping: harvestsonas dir={:?}", harvestsonas_dir);
 
     let resp = match client.get(url).timeout(REQUEST_TIMEOUT).send().await {
-        Ok(resp) => resp,
+        Ok(resp) => {
+            debug!(
+                "refresh_mapping: response from {}: {}",
+                resp.url().path(),
+                resp.status()
+            );
+            resp
+        }
         Err(e) => {
             error!("Failed to fetch mappings: {:?}", e);
             return;
@@ -64,6 +77,7 @@ async fn refresh_mapping(
 
     match resp.json::<Vec<MappingEntry>>().await {
         Ok(entries) => {
+            debug!("refresh_mapping: parsed {} entries", entries.len());
             let mut map = mapping.write().unwrap();
             map.clear();
             for entry in entries {
@@ -89,10 +103,10 @@ fn next_reconnect(step: usize, stable: bool) -> (Duration, usize) {
     } else {
         step.min(RECONNECT_BACKOFF.len() - 1)
     };
-    (
-        RECONNECT_BACKOFF[step],
-        (step + 1).min(RECONNECT_BACKOFF.len() - 1),
-    )
+    let delay = RECONNECT_BACKOFF[step];
+    let next_step = (step + 1).min(RECONNECT_BACKOFF.len() - 1);
+    debug!("next_reconnect: stable={stable} -> delay={delay:?} next_step={next_step}");
+    (delay, next_step)
 }
 
 async fn run_connection(
@@ -101,6 +115,10 @@ async fn run_connection(
     handle: &AppHandle,
     mapping: &Arc<RwLock<HashMap<String, String>>>,
 ) -> bool {
+    debug!(
+        "run_connection: entering (origin={})",
+        enduser_origin.origin().ascii_serialization()
+    );
     let url = match enduser_origin.join("/api/streamer/sync") {
         Ok(u) => u,
         Err(e) => {
@@ -187,6 +205,7 @@ async fn run_connection(
             message = tokio::time::timeout(READ_IDLE_TIMEOUT, read.next()) => {
                 match message {
                     Ok(Some(Ok(Message::Text(text)))) => {
+                        debug!("run_connection: received text message ({} bytes)", text.len());
                         let _ = handle.emit("sync-ws", text.as_str());
                         if last_refresh.elapsed() >= MAPPING_REFRESH_COOLDOWN {
                             refresh_mapping(client, enduser_origin, handle, mapping).await;
@@ -212,10 +231,13 @@ async fn run_connection(
     }
 
     warn!("WebSocket connection to {} lost", url);
-    connected_at.elapsed() >= MIN_STABLE_CONNECTION
+    let stable = connected_at.elapsed() >= MIN_STABLE_CONNECTION;
+    debug!("run_connection: returning stable={stable}");
+    stable
 }
 
 pub fn ws_listen_to_updates(handle: AppHandle, mapping: Arc<RwLock<HashMap<String, String>>>) {
+    debug!("ws_listen_to_updates: entering");
     let state = handle.state::<AppClient>();
     let enduser_origin = state.config.read().unwrap().enduser_origin.clone();
     let client = state.client.clone();

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use tauri_plugin_log::log::info;
+use tauri_plugin_log::log::{info, warn};
 
 #[derive(Serialize)]
 pub struct ImageEntry {
@@ -9,16 +9,19 @@ pub struct ImageEntry {
 
 #[tauri::command]
 pub async fn scan_directory_for_images(dir_path: String) -> Result<Vec<ImageEntry>, String> {
+    info!("scan_directory: scanning {dir_path}");
     let mut entries = Vec::new();
     let valid_extensions = ["png", "jpg", "jpeg", "gif", "webp", "bmp"];
 
     let mut read_dir = tokio::fs::read_dir(&dir_path)
         .await
+        .inspect_err(|e| warn!("scan_directory: cannot read {dir_path}: {e}"))
         .map_err(|e| format!("Failed to read directory {}: {}", dir_path, e))?;
 
     while let Some(entry) = read_dir
         .next_entry()
         .await
+        .inspect_err(|e| warn!("scan_directory: cannot read entry in {dir_path}: {e}"))
         .map_err(|e| format!("Failed to read directory entry: {}", e))?
     {
         let path = entry.path();
@@ -41,5 +44,9 @@ pub async fn scan_directory_for_images(dir_path: String) -> Result<Vec<ImageEntr
         }
     }
 
+    info!(
+        "scan_directory: found {} images in {dir_path}",
+        entries.len()
+    );
     Ok(entries)
 }

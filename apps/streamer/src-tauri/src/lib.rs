@@ -1,5 +1,6 @@
 mod auth;
 mod commands;
+mod logging;
 mod overlay;
 mod tray;
 mod websocket;
@@ -12,6 +13,7 @@ use commands::auth::spawn_auth_window;
 use serde::{Deserialize, Serialize};
 use serde_json::Map;
 use std::collections::HashMap;
+use std::io::Write as _;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, RwLock};
 use tauri::{
@@ -20,10 +22,7 @@ use tauri::{
     AppHandle, Emitter as _, Manager as _, Url, Wry,
 };
 use tauri_plugin_dialog::{DialogExt as _, MessageDialogKind};
-use tauri_plugin_log::{
-    log::{self, info, warn},
-    Target, TargetKind,
-};
+use tauri_plugin_log::log::{debug, info, warn};
 use tauri_plugin_store::StoreExt;
 
 use tray::tray_menu_handler;
@@ -63,6 +62,7 @@ fn default_enduser_origin() -> Url {
 }
 
 fn emit_auth_complete(app: &AppHandle) {
+    debug!("emit_auth_complete: emitting auth-complete event");
     let store = app
         .store("config.json")
         .expect("config store must be available");
@@ -70,6 +70,7 @@ fn emit_auth_complete(app: &AppHandle) {
         .get("initial_completed")
         .and_then(|v| v.as_bool())
         .unwrap_or(false);
+    debug!("emit_auth_complete: initial_completed={initial_completed}");
     app.emit(
         "auth-complete",
         serde_json::json!({
@@ -101,11 +102,15 @@ pub async fn run_auth(app: AppHandle, mapping: Arc<RwLock<HashMap<String, String
         .store(true, std::sync::atomic::Ordering::Relaxed);
 
     let enduser_origin = state.config.read().unwrap().enduser_origin.clone();
+    info!(
+        "run_auth: entering, enduser_origin={}",
+        enduser_origin.origin().ascii_serialization()
+    );
 
-    info!("Attempting to validate session...");
+    info!("run_auth: attempting to validate session...");
     match validate_session(&enduser_origin, state.clone()).await {
         Ok(ValidationResult::Ok) => {
-            info!("Session validated!");
+            info!("run_auth: session validated");
             let _ = app.state::<AppClient>().sync_menu_item.set_enabled(true);
             emit_auth_complete(&app);
             state
@@ -119,7 +124,7 @@ pub async fn run_auth(app: AppHandle, mapping: Arc<RwLock<HashMap<String, String
             return;
         }
         _ => {
-            info!("Session not validated, we will prompt the user to login...");
+            info!("run_auth: session not validated, prompting the user to login...");
         }
     }
 
@@ -130,7 +135,7 @@ pub async fn run_auth(app: AppHandle, mapping: Arc<RwLock<HashMap<String, String
             fatal_server_error(&app, status, &body);
         }
         Ok(ValidationResult::Ok) => {
-            info!("Was able to validate the session. Will now emit complete");
+            info!("run_auth: session validated after login, emitting complete");
             let _ = app.state::<AppClient>().sync_menu_item.set_enabled(true);
             emit_auth_complete(&app);
             app.state::<AppClient>()
@@ -139,7 +144,7 @@ pub async fn run_auth(app: AppHandle, mapping: Arc<RwLock<HashMap<String, String
             ws_listen_to_updates(app, mapping);
         }
         _ => {
-            warn!("User authentication failed!");
+            warn!("run_auth: user authentication failed!");
             app.state::<AppClient>()
                 .auth_in_progress
                 .store(false, std::sync::atomic::Ordering::Relaxed);
@@ -153,8 +158,14 @@ pub async fn run_auth(app: AppHandle, mapping: Arc<RwLock<HashMap<String, String
     }
 }
 
-fn app_setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error + 'static>> {
+fn app_setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    // NOTE: logging must never stop the app from launching; fall back to stderr.
+    if let Err(e) = logging::init(app.handle()) {
+        let _ = writeln!(std::io::stderr(), "logging init failed: {e}");
+    }
+    info!("app_setup: starting application setup");
     let store = app.store("config.json")?;
+    debug!("app_setup: opened config store");
 
     let mut config_map = Map::new();
     for key in store.keys() {
@@ -164,11 +175,19 @@ fn app_setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error + 'st
     }
 
     let is_first_boot = store.get("enduser_origin").is_none();
+    info!("app_setup: is_first_boot={is_first_boot}, config_keys={}", config_map.len());
 
     let config_dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
     let cookie_file_path = config_dir.join("cookies.json");
+    debug!("app_setup: cookie file path={:?}", cookie_file_path);
 
     let config: AppConfig = serde_json::from_value(serde_json::Value::Object(config_map))?;
+    debug!(
+        "app_setup: loaded config: origin={}, live_sync={}, initial_completed={}",
+        config.enduser_origin.origin().ascii_serialization(),
+        config.live_sync,
+        config.initial_completed
+    );
     let cookie_vault = CookieVault::try_from_filename(
         &cookie_file_path
             .to_str()
@@ -180,6 +199,7 @@ fn app_setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error + 'st
         .http1_only() // NOTE: https://github.com/seanmonstar/reqwest/issues/2343
         .build()
         .expect("Should be able to build reqwest with offline cookie store");
+    debug!("app_setup: built reqwest client");
 
     let logout_i = MenuItem::with_id(app, "logout", "Logout", true, None::<&str>)?;
     let sync_i = MenuItem::with_id(app, "sync_popup", "Sync...", false, None::<&str>)?;
@@ -201,6 +221,7 @@ fn app_setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error + 'st
     let quit_i = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
 
     let app_data_dir = app.path().app_data_dir().expect("Need app data dir");
+    debug!("app_setup: app data dir={:?}", app_data_dir);
     let default_image_path = Arc::new(RwLock::new(
         app_data_dir.join("harvestsonas").join("default.png"),
     ));
@@ -215,6 +236,7 @@ fn app_setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error + 'st
         auth_in_progress: Default::default(),
         mapping: mapping.clone(),
     });
+    debug!("app_setup: managed AppClient state");
 
     let menu = Menu::with_items(
         app,
@@ -234,8 +256,10 @@ fn app_setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error + 'st
         .show_menu_on_left_click(true)
         .icon(app.default_window_icon().cloned().unwrap())
         .build(app)?;
+    debug!("app_setup: tray icon and menu built");
 
     overlay::overlay(default_image_path, mapping.clone());
+    debug!("app_setup: overlay server task spawned");
 
     if is_first_boot {
         info!("First boot detected — showing onboarding window");
@@ -251,6 +275,7 @@ fn app_setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error + 'st
 }
 
 pub fn app_quit(handle: &AppHandle) {
+    info!("app_quit: application exiting, saving cookies");
     info!("Saving current in-memory cookie store into disk");
     let client = handle.state::<AppClient>();
     let cookie_vault = client.cookie_vault.clone();
@@ -260,7 +285,11 @@ pub fn app_quit(handle: &AppHandle) {
         .map_err(|e| e.to_string())
         .unwrap();
     let cookie_file_path = config_dir.join("cookies.json");
-    let _ = cookie_vault.save_into(&cookie_file_path.to_string_lossy());
+    debug!("app_quit: saving cookies to {:?}", cookie_file_path);
+    if let Err(e) = cookie_vault.save_into(&cookie_file_path.to_string_lossy()) {
+        warn!("app_quit: failed to save cookies: {e}");
+    }
+    info!("app_quit: shutdown complete");
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -272,18 +301,7 @@ pub fn run() {
         .plugin(tauri_plugin_sql::Builder::new().build())
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
-        .plugin(
-            tauri_plugin_log::Builder::new()
-                .targets([
-                    Target::new(TargetKind::Stdout),
-                    Target::new(TargetKind::Webview),
-                    Target::new(TargetKind::LogDir {
-                        file_name: Some("app".to_string()),
-                    }),
-                ])
-                .level(log::LevelFilter::Debug)
-                .build(),
-        )
+        .plugin(tauri_plugin_log::Builder::new().skip_logger().build())
         .setup(app_setup)
         .invoke_handler(tauri::generate_handler![
             spawn_auth_window,
