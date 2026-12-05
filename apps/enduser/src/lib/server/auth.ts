@@ -7,6 +7,12 @@ import { oneTimeToken } from 'better-auth/plugins';
 import { betterAuth } from 'better-auth';
 import { twitchNoEmail } from '$lib/server/twitchNoEmail';
 
+const twitchClientId = env.TWITCH_CLIENT_ID;
+const twitchClientSecret = env.TWITCH_CLIENT_SECRET;
+if (!twitchClientId || !twitchClientSecret) {
+  throw new Error('TWITCH_CLIENT_ID and TWITCH_CLIENT_SECRET must be set');
+}
+
 const authConfig = {
   baseURL: env.ORIGIN,
   secret: env.BETTER_AUTH_SECRET,
@@ -14,8 +20,8 @@ const authConfig = {
   plugins: [
     oneTimeToken(),
     twitchNoEmail({
-      clientId: env.TWITCH_CLIENT_ID,
-      clientSecret: env.TWITCH_CLIENT_SECRET
+      clientId: twitchClientId,
+      clientSecret: twitchClientSecret
     }),
     sveltekitCookies(getRequestEvent) // make sure this is the last plugin in the array
   ]
