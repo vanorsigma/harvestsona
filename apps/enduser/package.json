@@ -43,7 +43,7 @@
     "@sveltejs/vite-plugin-svelte": "^7.0.0",
     "@types/node": "^24",
     "@types/ws": "^8.18.1",
-    "drizzle-kit": "^0.31.10",
+    "drizzle-kit": "^0.31.11",
     "drizzle-orm": "^0.45.2",
     "eslint": "^10.2.0",
     "eslint-config-prettier": "^10.1.8",
