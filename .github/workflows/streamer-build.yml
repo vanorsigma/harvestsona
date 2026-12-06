@@ -1,14 +1,15 @@
 name: streamer app build
 
 on:
+  pull_request:
   push:
     tags:
       - "v*"
   workflow_dispatch:
 
 concurrency:
-  group: streamer-build
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('streamer-build-pr-{0}', github.event.pull_request.number) || 'streamer-build' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -32,6 +33,16 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Type check
+        if: runner.os == 'Linux'
+        working-directory: apps/streamer
+        run: bun run check
+
+      - name: Lint
+        if: runner.os == 'Linux'
+        working-directory: apps/streamer
+        run: bun run lint
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@nightly
 
@@ -51,7 +62,7 @@ jobs:
             patchelf
 
       - name: Build and create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -63,8 +74,8 @@ jobs:
           releaseDraft: true
           prerelease: false
 
-      - name: Build (manual dispatch)
-        if: github.event_name == 'workflow_dispatch'
+      - name: Build
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
         working-directory: apps/streamer
         run: bunx tauri build
 
