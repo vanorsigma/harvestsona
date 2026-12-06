@@ -54,7 +54,7 @@
     "svelte": "^5.55.2",
     "svelte-check": "^4.4.6",
     "sveltekit-cloudflare-durable-objects": "^0.1.1",
-    "typescript": "^6.0.2",
+    "typescript": "^7.0.2",
     "typescript-eslint": "^8.58.1",
     "vite": "^7.3.6",
     "wrangler": "^4.115.0"
