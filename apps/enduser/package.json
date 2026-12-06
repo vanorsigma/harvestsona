@@ -30,7 +30,7 @@
     "@harvestsona/domain": "workspace:*",
     "@harvestsona/shared": "workspace:*",
     "@harvestsona/storage": "workspace:*",
-    "better-auth": "^1.7.29",
+    "better-auth": "^1.6.25",
     "file-type": "^22.0.1",
     "jose": "^6.2.4",
     "ws": "^8.21.0"
