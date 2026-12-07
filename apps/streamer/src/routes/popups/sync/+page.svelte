@@ -5,7 +5,7 @@
   import { emit, emitTo } from '@tauri-apps/api/event';
   import { invoke } from '@tauri-apps/api/core';
   import { info } from '@tauri-apps/plugin-log';
-  import PushLocalChangesPanel from '$lib/components/PushLocalChangesPanel.svelte';
+  import PushLocalChangesPanel from '#lib/components/PushLocalChangesPanel.svelte';
 
   let liveSync = $state(true);
   let showPush = $state(false);

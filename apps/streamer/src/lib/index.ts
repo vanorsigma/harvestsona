@@ -1,11 +1,11 @@
-import { ClientDatabase } from '$lib/sync/ClientDatabase';
-import { ClientBacking } from '$lib/sync/ClientBacking';
-import { TauriFileLayer } from '$lib/sync/TauriFileLayer';
+import { ClientDatabase } from '#lib/sync/ClientDatabase.ts';
+import { ClientBacking } from '#lib/sync/ClientBacking.ts';
+import { TauriFileLayer } from '#lib/sync/TauriFileLayer.ts';
 import { SyncflareClient } from 'syncflare';
 import { invoke } from '@tauri-apps/api/core';
 import { HarvestsonaDefaultDBPath } from '@harvestsona/shared';
 import { appLocalDataDir, join } from '@tauri-apps/api/path';
-import { TauriLogger } from '$lib/sync/TauriLogger';
+import { TauriLogger } from '#lib/sync/TauriLogger.ts';
 
 export interface InitializeReturnObject {
   client: SyncflareClient;

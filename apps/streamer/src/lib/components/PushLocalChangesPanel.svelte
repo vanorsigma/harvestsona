@@ -5,12 +5,12 @@
     runInitialSync,
     type UploadEntry,
     type ProgressUpdate
-  } from '$lib/initial/index.js';
+  } from '#lib/initial/index.ts';
   import {
     loadPendingSyncEntries,
     savePendingSyncEntries,
     clearPendingSyncEntries
-  } from '$lib/initial/cache.js';
+  } from '#lib/initial/cache.ts';
   import { error as logError, info } from '@tauri-apps/plugin-log';
   import { onMount } from 'svelte';
 

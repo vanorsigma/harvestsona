@@ -1,11 +1,15 @@
 <script lang="ts">
   import type { HarvestsonaImageURL } from '@harvestsona/shared';
 
-  let { harvestsonaURL, title, alttext } = $props<{
+  let {
+    harvestsonaURL,
+    title,
+    alttext
+  }: {
     harvestsonaURL: HarvestsonaImageURL;
     title: string;
     alttext: string;
-  }>();
+  } = $props();
 </script>
 
 <div class="harvestsona-section">

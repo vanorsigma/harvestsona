@@ -6,11 +6,11 @@
     username,
     avatarUrl,
     harvestsonaUrl = null
-  } = $props<{
+  }: {
     username: string;
     avatarUrl: string;
     harvestsonaUrl?: HarvestsonaImageURL | null;
-  }>();
+  } = $props();
 </script>
 
 <aside class="jump-card">

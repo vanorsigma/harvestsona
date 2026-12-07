@@ -4,7 +4,7 @@
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { info } from '@tauri-apps/plugin-log';
   import { onMount } from 'svelte';
-  import PushLocalChangesPanel from '$lib/components/PushLocalChangesPanel.svelte';
+  import PushLocalChangesPanel from '#lib/components/PushLocalChangesPanel.svelte';
 
   let showPanel = $state(false);
 

@@ -5,7 +5,7 @@
   import { invoke } from '@tauri-apps/api/core';
   import { listen, type UnlistenFn } from '@tauri-apps/api/event';
   import { error as logError, info } from '@tauri-apps/plugin-log';
-  import UrlInputCard from '$lib/components/UrlInputCard.svelte';
+  import UrlInputCard from '#lib/components/UrlInputCard.svelte';
 
   let originUrl = $state('');
   let errorMessage = $state('');

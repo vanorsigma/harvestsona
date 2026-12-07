@@ -1,10 +1,13 @@
 <script lang="ts">
   import ImageDropzone from './ImageDropzone.svelte';
 
-  let { onFileSelected, onFileUnselected } = $props<{
+  let {
+    onFileSelected,
+    onFileUnselected
+  }: {
     onFileSelected: (file: File) => void;
     onFileUnselected: () => void;
-  }>();
+  } = $props();
   let fileInput: HTMLInputElement | null = $state(null);
   let imageSrc: string = $state('');
 

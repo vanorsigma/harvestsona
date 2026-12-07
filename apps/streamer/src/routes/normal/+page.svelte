@@ -1,7 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
-  import { initializeSyncflareClient } from '$lib';
-  import { clearPendingSyncEntries } from '$lib/initial/cache';
+  import { initializeSyncflareClient } from '#lib';
+  import { clearPendingSyncEntries } from '#lib/initial/cache.ts';
   import { listen, type UnlistenFn } from '@tauri-apps/api/event';
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { load } from '@tauri-apps/plugin-store';

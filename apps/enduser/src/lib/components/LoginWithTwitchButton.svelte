@@ -33,8 +33,10 @@
       font-size="60"
       font-weight="700"
       fill="currentColor"
-      dominant-baseline="middle">Login with Twitch</text
+      dominant-baseline="middle"
     >
+      Login with Twitch
+    </text>
   </svg>
 </button>
 

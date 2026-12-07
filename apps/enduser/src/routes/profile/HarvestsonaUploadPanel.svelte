@@ -6,10 +6,13 @@
   import HarvestsonaPreview from './HarvestsonaPreview.svelte';
   import { MAX_HARVESTSONA_SIZE } from '@harvestsona/shared';
 
-  let { username, pendingURL } = $props<{
+  let {
+    username,
+    pendingURL
+  }: {
     username: string;
     pendingURL: string | null;
-  }>();
+  } = $props();
 
   let selectedFile: File | null = $state(null);
   let uploadCancellableURL = $state('');
@@ -26,7 +29,7 @@
 
   function editPendingBtnClick() {
     isEditingPending = true;
-    uploadCancellableURL = pendingURL;
+    uploadCancellableURL = pendingURL ?? '';
   }
 
   function cancelBtnClick() {
@@ -78,8 +81,10 @@
             class="btn-red"
             onclick={cancelBtnClick}
             type="button"
-            disabled={uploadCancellableURL.length === 0}>Cancel</button
+            disabled={uploadCancellableURL.length === 0}
           >
+            Cancel
+          </button>
         </form>
       </div>
     </SpinnerContainer>
