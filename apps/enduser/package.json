@@ -33,7 +33,7 @@
     "better-auth": "^1.7.29",
     "file-type": "^22.3.0",
     "jose": "^6.2.4",
-    "ws": "^8.21.0"
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@eslint/compat": "^2.0.4",
@@ -42,7 +42,7 @@
     "@sveltejs/kit": "^2.70.4",
     "@sveltejs/vite-plugin-svelte": "^7.0.0",
     "@types/node": "^24",
-    "@types/ws": "^8.18.1",
+    "@types/ws": "^8.18.2",
     "drizzle-kit": "^0.31.11",
     "drizzle-orm": "^0.45.2",
     "eslint": "^10.2.0",
