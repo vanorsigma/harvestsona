@@ -39,7 +39,7 @@
     "@eslint/compat": "^2.0.4",
     "@eslint/js": "^10.0.1",
     "@sveltejs/adapter-cloudflare": "^7.2.9",
-    "@sveltejs/kit": "^2.57.0",
+    "@sveltejs/kit": "^2.70.4",
     "@sveltejs/vite-plugin-svelte": "^7.0.0",
     "@types/node": "^24",
     "@types/ws": "^8.18.1",

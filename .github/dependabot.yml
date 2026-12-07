@@ -1,11 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: "bun"
-    directory: "/apps/enduser"
-    schedule:
-      interval: "weekly"
-  - package-ecosystem: "bun"
-    directory: "/apps/streamer"
+    directory: "/"
     schedule:
       interval: "weekly"
   - package-ecosystem: "cargo"
