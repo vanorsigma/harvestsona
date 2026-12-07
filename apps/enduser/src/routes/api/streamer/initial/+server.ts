@@ -97,11 +97,14 @@ function doStream(
                 } else {
                   console.debug(`doStream: creating new user ${username}`);
                   const internalAdapter = (await locals.auth.$context).internalAdapter;
-                  const created = await internalAdapter.createUser({
-                    name: username,
-                    email: `${username}@placeholder.invalid`,
-                    emailVerified: false
-                  });
+                  const created = await internalAdapter.createUser(
+                    {
+                      name: username,
+                      email: `${username}@placeholder.invalid`,
+                      emailVerified: false
+                    },
+                    { method: 'streamer' }
+                  );
                   userId = created.id;
                   console.debug(`doStream: created user ${username} with id ${userId}`);
                 }

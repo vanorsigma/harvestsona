@@ -23,10 +23,12 @@ interface HelixUser {
   profile_image_url: string;
 }
 
-function buildProvider(options: TwitchNoEmailOptions): OAuthProvider {
+function buildProvider(options: TwitchNoEmailOptions): OAuthProvider<HelixUser> {
   return {
     id: 'twitch',
     name: 'Twitch',
+
+    accountSubject: ({ profile }) => profile.id,
 
     createAuthorizationURL({ state, scopes, redirectURI }) {
       const _scopes = [...(scopes ?? [])];
@@ -88,7 +90,6 @@ function buildProvider(options: TwitchNoEmailOptions): OAuthProvider {
 
       return {
         user: {
-          id: user.id,
           name: user.login.toLowerCase(),
           email: `${user.id}@placeholder.local`,
           image: user.profile_image_url,
