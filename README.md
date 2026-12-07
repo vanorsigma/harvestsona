@@ -232,7 +232,7 @@ Deployment runs automatically in `.github/workflows/enduser-deploy.yml`:
 - Production (`enduser`) is deployed manually by running the workflow from `main` with `environment: production`.
 - Manual runs from `main` can also redeploy staging.
 
-Production deploys require the top-level D1 binding in `wrangler.jsonc` to have its `database_id` set (see step 2).
+Production deploys require the `production` D1 binding in `wrangler.jsonc` to have its `database_id` set (see step 2).
 
 1. Build the workspace from the repository root:
 ```bash
@@ -255,23 +255,23 @@ bunx wrangler r2 bucket create harvestsona-uploads-na
 export CLOUDFLARE_ACCOUNT_ID="<your-cloudflare-account-id>"
 
 # Apply D1 migrations to the remote database
-bunx wrangler d1 migrations apply harvestsona-db --remote
+bunx wrangler d1 migrations apply harvestsona-db --remote --env production
 ```
 
 
 3. Configure remote production secrets:
 ```bash
-bunx wrangler secret put BETTER_AUTH_SECRET
-bunx wrangler secret put TWITCH_CLIENT_ID
-bunx wrangler secret put TWITCH_CLIENT_SECRET
-bunx wrangler secret put STREAMER_ADMIN_ID
-bunx wrangler secret put ORIGIN
+bunx wrangler secret put BETTER_AUTH_SECRET --env production
+bunx wrangler secret put TWITCH_CLIENT_ID --env production
+bunx wrangler secret put TWITCH_CLIENT_SECRET --env production
+bunx wrangler secret put STREAMER_ADMIN_ID --env production
+bunx wrangler secret put ORIGIN --env production
 ```
 
 
 4. Deploy the application:
 ```bash
-bunx wrangler deploy
+bunx wrangler deploy --env production
 ```
 
 

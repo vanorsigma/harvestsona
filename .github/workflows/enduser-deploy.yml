@@ -77,7 +77,7 @@ jobs:
           if [ "$TARGET" = production ]; then
             bun -e '
               import { unstable_readConfig } from "wrangler";
-              const { d1_databases = [] } = unstable_readConfig({ config: "wrangler.jsonc" });
+              const { d1_databases = [] } = unstable_readConfig({ config: "wrangler.jsonc", env: "production" });
               if (d1_databases.length === 0 || d1_databases.some((db) => !db.database_id)) {
                 console.error("Production D1 bindings must set database_id in wrangler.jsonc.");
                 process.exit(1);
@@ -98,7 +98,7 @@ jobs:
         working-directory: apps/enduser
         run: |
           if [ "$TARGET" = production ]; then
-            bunx wrangler d1 migrations apply harvestsona-db --remote
+            bunx wrangler d1 migrations apply harvestsona-db --remote --env production
           else
             bunx wrangler d1 migrations apply harvestsona-db-stg --remote --env staging
           fi
@@ -110,7 +110,7 @@ jobs:
         working-directory: apps/enduser
         run: |
           if [ "$TARGET" = production ]; then
-            bunx wrangler deploy
+            bunx wrangler deploy --env production
           else
             bunx wrangler deploy --env staging
           fi

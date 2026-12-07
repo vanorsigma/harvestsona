@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "wrangler types --check --env-file .env.example && vite build && sveltekit-cloudflare-do --do src/lib/server/websocket.ts",
-    "preview": "wrangler dev .svelte-kit/cloudflare/_worker.js --port 4173",
+    "build": "wrangler types --check --env-file .env.example --env production && vite build && sveltekit-cloudflare-do --do src/lib/server/websocket.ts",
+    "preview": "wrangler dev .svelte-kit/cloudflare/_worker.js --port 4173 --env production",
     "prepare": "svelte-kit sync || echo ''",
-    "check": "wrangler types --check --env-file .env.example && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "check": "wrangler types --check --env-file .env.example --env production && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
     "lint": "prettier --check . && eslint .",
     "format": "prettier --write .",
@@ -17,7 +17,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "auth:schema": "better-auth generate --config src/lib/server/auth.ts --output ../../pkgs/database/src/schema/auth.schema.ts --yes",
-    "gen": "wrangler types --env-file .env.example"
+    "gen": "wrangler types --env-file .env.example --env production"
   },
   "sveltekit-cloudflare-do": {
     "durableObjects": [
