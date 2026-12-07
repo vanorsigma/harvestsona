@@ -1,11 +1,15 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
+  "main": ".svelte-kit/cloudflare/_worker.js",
+  "assets": {
+    "binding": "ASSETS",
+    "directory": ".svelte-kit/cloudflare"
+  },
   "env": {
     "production": {
       "name": "enduser",
       "compatibility_date": "2026-06-27",
       "compatibility_flags": ["nodejs_als", "nodejs_compat"],
-      "main": ".svelte-kit/cloudflare/_worker.js",
       "assets": {
         "binding": "ASSETS",
         "directory": ".svelte-kit/cloudflare"
@@ -62,7 +66,6 @@
       "name": "enduser-stg",
       "compatibility_date": "2026-06-27",
       "compatibility_flags": ["nodejs_als", "nodejs_compat"],
-      "main": ".svelte-kit/cloudflare/_worker.js",
       "assets": {
         "binding": "ASSETS",
         "directory": ".svelte-kit/cloudflare"
