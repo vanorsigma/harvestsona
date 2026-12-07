@@ -32,7 +32,7 @@
     "@harvestsona/storage": "workspace:*",
     "better-auth": "^1.7.29",
     "file-type": "^22.3.0",
-    "jose": "^6.2.4",
+    "jose": "^6.2.19",
     "ws": "^8.21.0"
   },
   "devDependencies": {
