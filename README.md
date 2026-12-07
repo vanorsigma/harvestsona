@@ -232,6 +232,8 @@ Deployment runs automatically in `.github/workflows/enduser-deploy.yml`:
 - Production (`enduser`) is deployed manually by running the workflow from `main` with `environment: production`.
 - Manual runs from `main` can also redeploy staging.
 
+Production deploys inject the D1 `database_id` from the `PRODUCTION_D1_DATABASE_ID` repository or environment variable at CI time. For manual deploys, set it in `wrangler.jsonc` as described below.
+
 Production deploys require the `production` D1 binding in `wrangler.jsonc` to have its `database_id` set (see step 2).
 
 1. Build the workspace from the repository root:

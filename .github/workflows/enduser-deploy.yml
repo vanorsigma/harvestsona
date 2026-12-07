@@ -72,17 +72,13 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Verify production configuration
-        working-directory: apps/enduser
+        if: env.TARGET == 'production'
+        env:
+          PRODUCTION_D1_DATABASE_ID: ${{ vars.PRODUCTION_D1_DATABASE_ID }}
         run: |
-          if [ "$TARGET" = production ]; then
-            bun -e '
-              import { unstable_readConfig } from "wrangler";
-              const { d1_databases = [] } = unstable_readConfig({ config: "wrangler.jsonc", env: "production" });
-              if (d1_databases.length === 0 || d1_databases.some((db) => !db.database_id)) {
-                console.error("Production D1 bindings must set database_id in wrangler.jsonc.");
-                process.exit(1);
-              }
-            '
+          if [ -z "$PRODUCTION_D1_DATABASE_ID" ]; then
+            echo "::error::Set the PRODUCTION_D1_DATABASE_ID variable for the production environment."
+            exit 1
           fi
 
       - name: Type check
@@ -93,6 +89,20 @@ jobs:
 
       - name: Build workspace
         run: bun run build
+
+      - name: Inject production D1 database ID
+        if: env.TARGET == 'production'
+        working-directory: apps/enduser
+        env:
+          PRODUCTION_D1_DATABASE_ID: ${{ vars.PRODUCTION_D1_DATABASE_ID }}
+        run: |
+          bun -e '
+            import fs from "node:fs";
+            const path = "wrangler.jsonc";
+            const config = JSON.parse(fs.readFileSync(path, "utf8"));
+            config.env.production.d1_databases[0].database_id = process.env.PRODUCTION_D1_DATABASE_ID;
+            fs.writeFileSync(path, JSON.stringify(config, null, 2) + "\n");
+          '
 
       - name: Apply D1 migrations
         working-directory: apps/enduser
