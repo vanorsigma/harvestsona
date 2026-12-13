@@ -18,7 +18,7 @@
     "@typescript-eslint/eslint-plugin": "^8.60.1",
     "@typescript-eslint/parser": "^8.60.1",
     "eslint": "^10.4.0",
-    "prettier": "^3.8.3",
+    "prettier": "^3.10.2",
     "turbo": "^2.10.9",
     "wrangler": "^4.110.0"
   },
